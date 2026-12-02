@@ -34,7 +34,6 @@ function generateFieldPhoto(type, state, ticket, detailLabel) {
   }
 
   if (type === 'kabel') {
-    // Pit housing circle
     ctx.beginPath();
     ctx.arc(180, 120, 78, 0, Math.PI * 2);
     ctx.fillStyle = '#3f3f46';
@@ -43,20 +42,17 @@ function generateFieldPhoto(type, state, ticket, detailLabel) {
     ctx.strokeStyle = '#71717a';
     ctx.stroke();
 
-    // Left & right cables
     ctx.lineWidth = 10;
     ctx.strokeStyle = '#09090b';
     ctx.beginPath(); ctx.moveTo(55, 95); ctx.lineTo(155, 118); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(205, 122); ctx.lineTo(305, 145); ctx.stroke();
 
     if (state === 'before') {
-      // Exposed copper / broken connector
       ctx.strokeStyle = '#ef4444';
       ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(155, 118); ctx.lineTo(172, 108); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(188, 132); ctx.lineTo(205, 122); ctx.stroke();
     } else {
-      // Heatshrink & new cable lug
       ctx.fillStyle = '#2563eb';
       ctx.fillRect(148, 108, 64, 24);
       ctx.strokeStyle = '#93c5fd';
@@ -64,13 +60,11 @@ function generateFieldPhoto(type, state, ticket, detailLabel) {
       ctx.strokeRect(148, 108, 64, 24);
     }
   } else if (type === 'trafo') {
-    // Transformer body & busbar
     ctx.fillStyle = '#475569';
     ctx.fillRect(70, 55, 220, 130);
     ctx.fillStyle = '#b45309';
     ctx.fillRect(110, 105, 140, 22);
 
-    // Bare Copper (BC) wire
     ctx.strokeStyle = '#d97706';
     ctx.lineWidth = 8;
     ctx.beginPath();
@@ -78,13 +72,11 @@ function generateFieldPhoto(type, state, ticket, detailLabel) {
     ctx.quadraticCurveTo(140, 155, 180, 116);
     ctx.stroke();
 
-    // Lug & Bolt coupled
     ctx.fillStyle = '#e2e8f0';
     ctx.beginPath(); ctx.arc(180, 116, 11, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#16a34a';
     ctx.beginPath(); ctx.arc(180, 116, 5, 0, Math.PI * 2); ctx.fill();
   } else if (type === 'lampu') {
-    // Runway / Area Inset Light Fixture (RCL-221 / RCL-225)
     ctx.beginPath();
     ctx.arc(180, 120, 74, 0, Math.PI * 2);
     ctx.fillStyle = '#334155';
@@ -98,7 +90,6 @@ function generateFieldPhoto(type, state, ticket, detailLabel) {
       ctx.fillRect(150, 82, 60, 24);
       ctx.fillRect(150, 134, 60, 24);
     } else {
-      // Glowing white & red beam
       ctx.shadowColor = '#ffffff';
       ctx.shadowBlur = 18;
       ctx.fillStyle = '#ffffff';
@@ -535,7 +526,6 @@ function saveLocalData() {
 
 // ==================== AUTH & RBAC ====================
 function quickLogin(email, password) {
-  // Support both '123' and legacy password hints
   const user = state.users.find(u => u.email.toLowerCase() === email.toLowerCase());
   if (user) {
     state.currentUser = user;
@@ -578,7 +568,6 @@ function showApp() {
   document.getElementById('sidebar-user-name').textContent = u.name;
   document.getElementById('sidebar-user-role').textContent = u.role === 'mgmt' ? 'Manajemen Kontraktor Utama' : `Tim Lapangan (PIC: ${u.name})`;
 
-  // Toggle RBAC visibility
   const mgmtEls = document.querySelectorAll('.mgmt-only');
   mgmtEls.forEach(el => {
     if (u.role === 'mgmt') el.classList.remove('hidden');
@@ -600,7 +589,7 @@ function switchView(viewName) {
 
   const titles = {
     'dashboard': ['Dashboard Monitoring Punch List', 'Pemantauan Real-Time Masa Pemeliharaan Proyek Konstruksi (5 Bulan)'],
-    'punchlists': ['Data Catatan Perbaikan (Punch List)', 'Daftar Lengkap 15 Item Temuan, PIC, Progres & Dokumentasi'],
+    'punchlists': ['Data Catatan Perbaikan (Punch List)', 'Daftar Lengkap Item Temuan, PIC, Progres & Dokumentasi'],
     'early-warning': ['Early Warning System (Peringatan Dini)', 'Deteksi Otomatis Tenggat Waktu & Eskalasi Keterlambatan'],
     'reports': ['Laporan Bergambar & Berita Acara (FHO)', 'Rekapitulasi Serah Terima Akhir Proyek Berbasis Data & Foto'],
     'users': ['Manajemen Pengguna & Hak Akses (RBAC)', 'Pengaturan Akun Manajemen Kontraktor Utama & PIC Lapangan'],
@@ -663,16 +652,35 @@ function getStatusBadge(status) {
 function getVisibleItems() {
   if (!state.currentUser) return state.items;
   if (state.currentUser.role === 'pic') {
-    return state.items.filter(it => it.pic.toLowerCase() === state.currentUser.name.toLowerCase());
+    return state.items.filter(it => it.pic.trim().toLowerCase() === state.currentUser.name.trim().toLowerCase());
   }
   return state.items;
+}
+
+function updateDynamicFilters(items) {
+  const catSelect = document.getElementById('filter-category');
+  const picSelect = document.getElementById('filter-pic');
+  if (!catSelect || !picSelect) return;
+
+  const selectedCat = catSelect.value;
+  const selectedPic = picSelect.value;
+
+  const categories = [...new Set(items.map(i => i.category).filter(Boolean))];
+  const pics = [...new Set(items.map(i => i.pic).filter(Boolean))];
+
+  catSelect.innerHTML = `<option value="">Semua Kategori</option>` +
+    categories.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c} (${items.filter(i => i.category === c).length})</option>`).join('');
+  catSelect.value = categories.includes(selectedCat) ? selectedCat : '';
+
+  picSelect.innerHTML = `<option value="">Semua PIC</option>` +
+    pics.map(p => `<option value="${p.replace(/"/g, '&quot;')}">${p}</option>`).join('');
+  picSelect.value = pics.includes(selectedPic) ? selectedPic : '';
 }
 
 function renderAll() {
   const allItems = state.items;
   const visibleItems = getVisibleItems();
 
-  // KPIs
   const total = visibleItems.length;
   const activeCount = visibleItems.filter(i => ['Open', 'In Progress', 'Pending'].includes(i.status)).length;
   const completedCount = visibleItems.filter(i => i.status === 'Completed').length;
@@ -698,6 +706,7 @@ function renderAll() {
     banner.classList.add('hidden');
   }
 
+  updateDynamicFilters(visibleItems);
   renderCategoryProgress(visibleItems);
   renderPicProgress(allItems);
   renderDashboardTable(visibleItems);
@@ -708,17 +717,13 @@ function renderAll() {
 }
 
 function renderCategoryProgress(items) {
-  const categories = [
-    'Konekting Kabel Rusak',
-    'Kabel BC Belum Di Couple Ke Trafo',
-    'Lampu Mati'
-  ];
+  const categories = [...new Set(items.map(i => i.category).filter(Boolean))];
   const container = document.getElementById('category-progress-container');
   container.innerHTML = categories.map((cat, idx) => {
     const subset = items.filter(i => i.category === cat);
     const done = subset.filter(i => i.status === 'Verified / Closed').length;
     const pct = subset.length ? Math.round((done / subset.length) * 100) : 0;
-    const fillClass = idx === 2 ? 'green' : (idx === 1 ? 'teal' : '');
+    const fillClass = idx % 3 === 2 ? 'green' : (idx % 3 === 1 ? 'teal' : '');
     return `
       <div class="progress-item">
         <div class="progress-top">
@@ -734,7 +739,7 @@ function renderCategoryProgress(items) {
 }
 
 function renderPicProgress(items) {
-  const pics = ['Anton', 'Adul', 'Budi', 'Ali'];
+  const pics = [...new Set(items.map(i => i.pic).filter(Boolean))];
   const container = document.getElementById('pic-progress-container');
   container.innerHTML = pics.map(pic => {
     const subset = items.filter(i => i.pic === pic);
@@ -785,7 +790,12 @@ function renderFullTable(items) {
   const st = document.getElementById('filter-status')?.value || '';
 
   const filtered = items.filter(i => {
-    const matchQ = !q || i.ticket.toLowerCase().includes(q) || i.category.toLowerCase().includes(q) || i.description.toLowerCase().includes(q) || i.location.toLowerCase().includes(q);
+    const matchQ = !q ||
+      i.ticket.toLowerCase().includes(q) ||
+      i.category.toLowerCase().includes(q) ||
+      i.description.toLowerCase().includes(q) ||
+      i.pic.toLowerCase().includes(q) ||
+      i.location.toLowerCase().includes(q);
     const matchCat = !cat || i.category === cat;
     const matchPic = !pic || i.pic === pic;
     const matchSt = !st || i.status === st;
@@ -867,8 +877,7 @@ function renderVisualReport(items) {
     <div class="rep-stat"><span>Status Kontrak Pemeliharaan</span><strong>5 Bulan (Terkendali)</strong></div>
   `;
 
-  // Background-data-based visual bars in report
-  const cats = ['Konekting Kabel Rusak', 'Kabel BC Belum Di Couple Ke Trafo', 'Lampu Mati'];
+  const cats = [...new Set(items.map(i => i.category).filter(Boolean))];
   const catHtml = cats.map(c => {
     const sub = items.filter(i => i.category === c);
     const v = sub.filter(i => i.status === 'Verified / Closed').length;
@@ -881,7 +890,7 @@ function renderVisualReport(items) {
     `;
   }).join('');
 
-  const pics = ['Anton', 'Adul', 'Budi', 'Ali'];
+  const pics = [...new Set(items.map(i => i.pic).filter(Boolean))];
   const picHtml = pics.map(name => {
     const sub = items.filter(i => i.pic === name);
     const v = sub.filter(i => i.status === 'Verified / Closed').length;
@@ -953,10 +962,10 @@ function openPunchModal(itemId = null) {
     document.getElementById('punch-modal-title').textContent = 'Tambah Temuan Punch List Baru';
     document.getElementById('item-id').value = '';
     document.getElementById('item-ticket').value = `PL-${String(nextNo).padStart(3, '0')}`;
-    document.getElementById('item-category').value = 'Konekting Kabel Rusak';
+    document.getElementById('item-category').value = '';
     document.getElementById('item-description').value = '';
     document.getElementById('item-location').value = '';
-    document.getElementById('item-pic').value = 'Anton';
+    document.getElementById('item-pic').value = '';
     document.getElementById('item-priority').value = 'High';
     document.getElementById('item-found-date').value = '2026-11-21';
     document.getElementById('item-due-date').value = '2026-11-28';
@@ -968,12 +977,10 @@ function openPunchModal(itemId = null) {
     state.tempPhotoAfter = '';
   }
 
-  // RBAC field locks for PIC
   ['item-ticket', 'item-category', 'item-description', 'item-location', 'item-pic', 'item-priority', 'item-found-date', 'item-due-date'].forEach(fid => {
     document.getElementById(fid).disabled = !isMgmt;
   });
 
-  // Only Manajemen can select Verified / Closed
   const verifiedOpt = document.querySelector('#item-status option[value="Verified / Closed"]');
   if (verifiedOpt) verifiedOpt.disabled = !isMgmt;
 
@@ -1023,7 +1030,6 @@ function handlePunchSave(e) {
   const remarks = document.getElementById('item-remarks').value.trim();
   const alertBox = document.getElementById('poka-yoke-alert');
 
-  // POKA-YOKE VALIDATION (BAB III.2.2 & TST-03)
   if ((status === 'Completed' || status === 'Verified / Closed') && !state.tempPhotoAfter) {
     alertBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> <strong>Validasi Poka-Yoke Ditolak:</strong> Status <em>Completed / Verified</em> mewajibkan unggahan <strong>Dokumentasi Sesudah Perbaikan (Foto After)</strong> terlebih dahulu!';
     alertBox.classList.remove('hidden');
@@ -1039,10 +1045,10 @@ function handlePunchSave(e) {
   const existingId = document.getElementById('item-id').value;
   const payload = {
     ticket: document.getElementById('item-ticket').value.trim(),
-    category: document.getElementById('item-category').value,
+    category: document.getElementById('item-category').value.trim(),
     description: document.getElementById('item-description').value.trim(),
     location: document.getElementById('item-location').value.trim(),
-    pic: document.getElementById('item-pic').value,
+    pic: document.getElementById('item-pic').value.trim(),
     priority: document.getElementById('item-priority').value,
     foundDate: document.getElementById('item-found-date').value,
     dueDate: document.getElementById('item-due-date').value,
@@ -1237,7 +1243,7 @@ async function pushToFirebase(silent = false) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     document.getElementById('sync-status-text').textContent = 'Firebase Online Sync';
     if (!silent) {
-      document.getElementById('firebase-feedback').innerHTML = '<div class="badge status-verified">Berhasil mendorong 15 data laporan & pengguna ke Firebase Cloud!</div>';
+      document.getElementById('firebase-feedback').innerHTML = '<div class="badge status-verified">Berhasil mendorong data laporan & pengguna ke Firebase Cloud!</div>';
     }
   } catch (err) {
     if (!silent) {
@@ -1263,7 +1269,7 @@ async function pullFromFirebase(silent = false) {
         document.getElementById('firebase-feedback').innerHTML = '<div class="badge status-verified">Data terbaru berhasil ditarik dari Firebase Cloud!</div>';
       }
     } else if (!silent) {
-      document.getElementById('firebase-feedback').innerHTML = '<div class="badge status-pending">Database Cloud masih kosong. Klik "Dorong Data ke Cloud" untuk mengunggah 15 data laporan.</div>';
+      document.getElementById('firebase-feedback').innerHTML = '<div class="badge status-pending">Database Cloud masih kosong. Klik "Dorong Data ke Cloud" untuk mengunggah data laporan.</div>';
     }
   } catch (err) {
     if (!silent) {
@@ -1289,7 +1295,7 @@ function markAllVerified() {
   }));
   saveLocalData();
   renderAll();
-  alert('Seluruh 15 item telah diperbarui menjadi Verified / Closed (100% Tuntas sesuai Tabel 4.3 Evaluasi Akhir).');
+  alert('Seluruh item telah diperbarui menjadi Verified / Closed (100% Tuntas sesuai Tabel 4.3 Evaluasi Akhir).');
 }
 
 function downloadBackupJSON() {
@@ -1303,8 +1309,8 @@ function downloadBackupJSON() {
 function exportToCSV() {
   const headers = ['No', 'Tiket', 'Judul Catatan', 'Deskripsi', 'Lokasi', 'Nama PIC', 'Tanggal Temuan', 'Target Tenggat', 'Tanggal Selesai', 'Status'];
   const rows = state.items.map(i => [
-    i.no, i.ticket, `"${i.category}"`, `"${i.description.replace(/"/g, '""')}"`, `"${i.location}"`,
-    i.pic, i.foundDate, i.dueDate, i.completedDate || '-', i.status
+    i.no, i.ticket, `"${i.category.replace(/"/g, '""')}"`, `"${i.description.replace(/"/g, '""')}"`, `"${i.location.replace(/"/g, '""')}"`,
+    `"${i.pic.replace(/"/g, '""')}"`, i.foundDate, i.dueDate, i.completedDate || '-', i.status
   ]);
   const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
