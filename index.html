@@ -182,14 +182,12 @@
 
       <!-- ==================== VIEW 1: DASHBOARD ==================== -->
       <section id="view-dashboard" class="view-section active">
-        <!-- Early Warning Banner -->
         <div id="ew-banner" class="ew-banner hidden">
           <i class="fa-solid fa-bell fa-shake"></i>
           <div id="ew-banner-text">Peringatan Dini Aktif</div>
           <button class="btn btn-sm btn-dark" onclick="switchView('early-warning')">Tinjau Item</button>
         </div>
 
-        <!-- KPI Cards -->
         <div class="kpi-grid">
           <div class="kpi-card kpi-blue">
             <div class="kpi-icon"><i class="fa-solid fa-clipboard-list"></i></div>
@@ -228,11 +226,10 @@
           </div>
         </div>
 
-        <!-- Charts & Breakdown Row -->
         <div class="dashboard-grid">
           <div class="card">
             <div class="card-header">
-              <h3><i class="fa-solid fa-chart-bar"></i> Progres Penyelesaian Berdasarkan Jenis Kerusakan (15 Item)</h3>
+              <h3><i class="fa-solid fa-chart-bar"></i> Progres Penyelesaian Berdasarkan Jenis Kerusakan</h3>
             </div>
             <div class="card-body" id="category-progress-container"></div>
           </div>
@@ -245,12 +242,11 @@
           </div>
         </div>
 
-        <!-- Recent / Priority Table -->
         <div class="card mt-20">
           <div class="card-header flex-between">
             <h3><i class="fa-solid fa-table-list"></i> Ringkasan Pemantauan Real-Time Punch List</h3>
             <div class="header-tools">
-              <button class="btn btn-sm btn-outline-primary" onclick="switchView('punchlists')">Lihat Semua 15 Item <i class="fa-solid fa-arrow-right"></i></button>
+              <button class="btn btn-sm btn-outline-primary" onclick="switchView('punchlists')">Lihat Semua Item <i class="fa-solid fa-arrow-right"></i></button>
             </div>
           </div>
           <div class="table-responsive">
@@ -280,19 +276,12 @@
           <div class="card-header flex-between wrap-gap">
             <h3><i class="fa-solid fa-list-check"></i> Daftar Lengkap Catatan Perbaikan (Punch List)</h3>
             <div class="filter-bar">
-              <input type="text" id="filter-search" class="form-control-sm" placeholder="Cari tiket, judul, lokasi..." oninput="renderAll()" />
+              <input type="text" id="filter-search" class="form-control-sm" placeholder="Cari tiket, judul, PIC, lokasi..." oninput="renderAll()" />
               <select id="filter-category" class="form-control-sm" onchange="renderAll()">
                 <option value="">Semua Kategori</option>
-                <option value="Konekting Kabel Rusak">Konekting Kabel Rusak (7)</option>
-                <option value="Kabel BC Belum Di Couple Ke Trafo">Kabel BC Belum Di Couple Ke Trafo (6)</option>
-                <option value="Lampu Mati">Lampu Mati (2)</option>
               </select>
               <select id="filter-pic" class="form-control-sm" onchange="renderAll()">
                 <option value="">Semua PIC</option>
-                <option value="Anton">Anton</option>
-                <option value="Adul">Adul</option>
-                <option value="Budi">Budi</option>
-                <option value="Ali">Ali</option>
               </select>
               <select id="filter-status" class="form-control-sm" onchange="renderAll()">
                 <option value="">Semua Status</option>
@@ -433,7 +422,7 @@
               <p>Disusun &amp; Dilaporkan Oleh,</p>
               <strong>Tim Pemeliharaan Lapangan (PIC)</strong>
               <div class="sig-space"></div>
-              <span>(Anton, Adul, Budi, Ali)</span>
+              <span>(Tim Pelaksana Lapangan)</span>
             </div>
             <div class="sig-box">
               <p>Diperiksa &amp; Diverifikasi Oleh,</p>
@@ -552,11 +541,7 @@
             </div>
             <div class="form-group">
               <label for="item-category">Judul Catatan / Kategori Kerusakan</label>
-              <select id="item-category" required>
-                <option value="Konekting Kabel Rusak">Konekting Kabel Rusak</option>
-                <option value="Kabel BC Belum Di Couple Ke Trafo">Kabel BC Belum Di Couple Ke Trafo</option>
-                <option value="Lampu Mati">Lampu Mati</option>
-              </select>
+              <input type="text" id="item-category" placeholder="Ketik judul catatan / kategori kerusakan..." required />
             </div>
           </div>
 
@@ -572,12 +557,7 @@
             </div>
             <div class="form-group">
               <label for="item-pic">Penanggung Jawab (PIC)</label>
-              <select id="item-pic" required>
-                <option value="Anton">Anton</option>
-                <option value="Adul">Adul</option>
-                <option value="Budi">Budi</option>
-                <option value="Ali">Ali</option>
-              </select>
+              <input type="text" id="item-pic" placeholder="Ketik nama penanggung jawab (PIC)..." required />
             </div>
             <div class="form-group">
               <label for="item-priority">Tingkat Prioritas</label>
@@ -607,7 +587,7 @@
           <div class="form-grid-2">
             <div class="form-group">
               <label for="item-status">Status Siklus Pekerjaan (5 Tahap)</label>
-              <select id="item-status" required onchange="toggleRemarksField()">
+              <select id="item-status" required>
                 <option value="Open">Open (Belum Dikerjakan)</option>
                 <option value="In Progress">In Progress (Sedang Dikerjakan)</option>
                 <option value="Pending">Pending (Tertunda - Wajib Alasan)</option>
