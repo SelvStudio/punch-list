@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SIM-PUNCHLIST | Sistem Monitoring Punch List Proyek</title>
+  <title>SIM-PUNCHLIST | Sistem Monitoring Punch List Proyek Konstruksi</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -17,10 +18,10 @@
       <div class="login-brand">
         <div class="brand-badge"><i class="fa-solid fa-helmet-safety"></i> SIM-PUNCHLIST</div>
         <h1>Sistem Monitoring Punch List Berbasis Web</h1>
-        <p class="subtitle">Pengendalian Penyelesaian Masa Pemeliharaan Proyek (5 Bulan)</p>
+        <p class="subtitle">Pengendalian Penyelesaian Masa Pemeliharaan Proyek Konstruksi (5 Bulan)</p>
         <ul class="feature-checklist">
-          <li><i class="fa-solid fa-circle-check"></i> Single Source of Truth Basis Data (15 Item Studi Kasus)</li>
-          <li><i class="fa-solid fa-circle-check"></i> Pemantauan Progres Real-Time Lintas Perangkat</li>
+          <li><i class="fa-solid fa-circle-check"></i> Single Source of Truth Basis Data (15 Item Studi Kasus BAB I)</li>
+          <li><i class="fa-solid fa-circle-check"></i> Pemantauan Progres &amp; Grafik Real-Time Lintas Perangkat</li>
           <li><i class="fa-solid fa-circle-check"></i> Early Warning Otomatis Sebelum Batas Bulan ke-5</li>
           <li><i class="fa-solid fa-circle-check"></i> Validasi Poka-Yoke Dokumentasi Foto Before &amp; After</li>
           <li><i class="fa-solid fa-circle-check"></i> Pembagian Hak Akses (RBAC): Manajemen &amp; PIC Lapangan</li>
@@ -171,7 +172,7 @@
           </div>
         </div>
         <div class="topbar-actions">
-          <button class="btn btn-secondary btn-sm" onclick="resetToReportData()" title="Muat ulang 15 data persis sesuai tabel BAB I laporan">
+          <button class="btn btn-secondary btn-sm" onclick="resetToReportData()" title="Muat ulang 15 data & foto persis sesuai tabel BAB I laporan">
             <i class="fa-solid fa-rotate"></i> Muat Data Laporan (15 Item)
           </button>
           <button class="btn btn-primary btn-sm mgmt-only" onclick="openPunchModal()">
@@ -182,19 +183,21 @@
 
       <!-- ==================== VIEW 1: DASHBOARD ==================== -->
       <section id="view-dashboard" class="view-section active">
+        <!-- Early Warning Banner -->
         <div id="ew-banner" class="ew-banner hidden">
           <i class="fa-solid fa-bell fa-shake"></i>
           <div id="ew-banner-text">Peringatan Dini Aktif</div>
           <button class="btn btn-sm btn-dark" onclick="switchView('early-warning')">Tinjau Item</button>
         </div>
 
+        <!-- KPI Cards -->
         <div class="kpi-grid">
           <div class="kpi-card kpi-blue">
             <div class="kpi-icon"><i class="fa-solid fa-clipboard-list"></i></div>
             <div class="kpi-body">
               <span class="kpi-label">TOTAL PUNCH LIST</span>
               <div class="kpi-value" id="kpi-total">15</div>
-              <span class="kpi-sub">Item Terdaftar di Basis Data</span>
+              <span class="kpi-sub">Item Terdaftar (Tabel 1.1 Laporan)</span>
             </div>
           </div>
 
@@ -220,33 +223,79 @@
             <div class="kpi-icon"><i class="fa-solid fa-circle-check"></i></div>
             <div class="kpi-body">
               <span class="kpi-label">VERIFIED / CLOSED</span>
-              <div class="kpi-value" id="kpi-verified">15</div>
-              <span class="kpi-sub" id="kpi-verified-pct">100.0% Tuntas Terverifikasi</span>
+              <div class="kpi-value" id="kpi-verified">13</div>
+              <span class="kpi-sub" id="kpi-verified-pct">86.7% Tuntas Terverifikasi</span>
             </div>
           </div>
         </div>
 
+        <!-- Row 1 Charts: Kategori Kerusakan & Status Siklus -->
         <div class="dashboard-grid">
           <div class="card">
-            <div class="card-header">
-              <h3><i class="fa-solid fa-chart-bar"></i> Progres Penyelesaian Berdasarkan Jenis Kerusakan</h3>
+            <div class="card-header flex-between">
+              <h3><i class="fa-solid fa-chart-column"></i> Grafik Penyelesaian per Jenis Kerusakan</h3>
+              <span class="chart-tag">Data Aktual</span>
             </div>
-            <div class="card-body" id="category-progress-container"></div>
+            <div class="card-body">
+              <div class="chart-wrapper">
+                <canvas id="chart-category"></canvas>
+              </div>
+              <div id="category-progress-container" class="compact-progress-list mt-15"></div>
+            </div>
           </div>
 
           <div class="card">
-            <div class="card-header">
-              <h3><i class="fa-solid fa-users"></i> Distribusi Beban &amp; Capaian per PIC Lapangan</h3>
+            <div class="card-header flex-between">
+              <h3><i class="fa-solid fa-chart-pie"></i> Grafik Komposisi Status Siklus Pekerjaan</h3>
+              <span class="chart-tag">5 Tahap Lifecycle</span>
             </div>
-            <div class="card-body" id="pic-progress-container"></div>
+            <div class="card-body">
+              <div class="chart-wrapper">
+                <canvas id="chart-status"></canvas>
+              </div>
+              <div id="status-summary-pills" class="status-pills-grid mt-15"></div>
+            </div>
           </div>
         </div>
 
+        <!-- Row 2 Charts: Distribusi Beban PIC & Trajektori 5 Bulan (Gambar 4.5) -->
+        <div class="dashboard-grid mt-20">
+          <div class="card">
+            <div class="card-header flex-between">
+              <h3><i class="fa-solid fa-users"></i> Grafik Beban &amp; Capaian per PIC Lapangan</h3>
+              <span class="chart-tag">4 Tim PIC</span>
+            </div>
+            <div class="card-body">
+              <div class="chart-wrapper">
+                <canvas id="chart-pic"></canvas>
+              </div>
+              <div id="pic-progress-container" class="compact-progress-list mt-15"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header flex-between">
+              <h3><i class="fa-solid fa-chart-line"></i> Grafik Trajektori Penyelesaian (Web vs. Konvensional)</h3>
+              <span class="chart-tag">Evaluasi 5 Bulan</span>
+            </div>
+            <div class="card-body">
+              <div class="chart-wrapper">
+                <canvas id="chart-trajectory"></canvas>
+              </div>
+              <div class="trajectory-note mt-15">
+                <i class="fa-solid fa-circle-info"></i>
+                <span><strong>Target Batas Kontrak (Bulan ke-5):</strong> Sistem Web menuntaskan <strong>15/15 item (100%)</strong> tepat waktu, sedangkan metode konvensional hanya mencapai <strong>5/15 item (33,3%)</strong>.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent / Priority Table with Real Report Thumbnails -->
         <div class="card mt-20">
           <div class="card-header flex-between">
-            <h3><i class="fa-solid fa-table-list"></i> Ringkasan Pemantauan Real-Time Punch List</h3>
+            <h3><i class="fa-solid fa-table-list"></i> Ringkasan Pemantauan Real-Time &amp; Foto Dokumentasi Lapangan</h3>
             <div class="header-tools">
-              <button class="btn btn-sm btn-outline-primary" onclick="switchView('punchlists')">Lihat Semua Item <i class="fa-solid fa-arrow-right"></i></button>
+              <button class="btn btn-sm btn-outline-primary" onclick="switchView('punchlists')">Lihat Semua 15 Item <i class="fa-solid fa-arrow-right"></i></button>
             </div>
           </div>
           <div class="table-responsive">
@@ -260,7 +309,7 @@
                   <th>Tgl Selesai</th>
                   <th>Early Warning</th>
                   <th>Status</th>
-                  <th>Dokumentasi</th>
+                  <th>Dokumentasi (Before / After)</th>
                   <th>Aksi</th>
                 </tr>
               </thead>
@@ -274,14 +323,21 @@
       <section id="view-punchlists" class="view-section">
         <div class="card">
           <div class="card-header flex-between wrap-gap">
-            <h3><i class="fa-solid fa-list-check"></i> Daftar Lengkap Catatan Perbaikan (Punch List)</h3>
+            <h3><i class="fa-solid fa-list-check"></i> Daftar Lengkap Catatan Perbaikan (15 Item Tabel 1.1 Laporan)</h3>
             <div class="filter-bar">
-              <input type="text" id="filter-search" class="form-control-sm" placeholder="Cari tiket, judul, PIC, lokasi..." oninput="renderAll()" />
+              <input type="text" id="filter-search" class="form-control-sm" placeholder="Cari tiket, judul, lokasi..." oninput="renderAll()" />
               <select id="filter-category" class="form-control-sm" onchange="renderAll()">
                 <option value="">Semua Kategori</option>
+                <option value="Konekting Kabel Rusak">Konekting Kabel Rusak (7)</option>
+                <option value="Kabel BC Belum Di Couple Ke Trafo">Kabel BC Belum Di Couple Ke Trafo (6)</option>
+                <option value="Lampu Mati">Lampu Mati (2)</option>
               </select>
               <select id="filter-pic" class="form-control-sm" onchange="renderAll()">
                 <option value="">Semua PIC</option>
+                <option value="Anton">Anton</option>
+                <option value="Adul">Adul</option>
+                <option value="Budi">Budi</option>
+                <option value="Ali">Ali</option>
               </select>
               <select id="filter-status" class="form-control-sm" onchange="renderAll()">
                 <option value="">Semua Status</option>
@@ -369,7 +425,7 @@
         <div class="report-toolbar no-print">
           <div>
             <h3>Laporan Rekapitulasi &amp; Berita Acara Dokumentasi Bergambar (FHO)</h3>
-            <p class="text-muted">Laporan ini digenerasi otomatis dari data aktif &amp; foto Before–After lapangan.</p>
+            <p class="text-muted">Seluruh 15 item &amp; 21 foto lapangan terintegrasi langsung dari Tabel 1.1 Laporan Capstone Design.</p>
           </div>
           <div class="btn-group">
             <button class="btn btn-success btn-sm" onclick="exportToCSV()">
@@ -399,7 +455,7 @@
           <h4 class="report-section-title">A. Rekapitulasi Capaian per Kategori Kerusakan &amp; Penanggung Jawab (PIC)</h4>
           <div class="report-two-col" id="report-visual-charts"></div>
 
-          <h4 class="report-section-title">B. Lampiran Data Punch List &amp; Dokumentasi Visual (Before – After)</h4>
+          <h4 class="report-section-title">B. Lampiran Data Punch List &amp; Dokumentasi Visual (Before – After Sesuai Tabel 1.1)</h4>
           <table class="report-table">
             <thead>
               <tr>
@@ -422,7 +478,7 @@
               <p>Disusun &amp; Dilaporkan Oleh,</p>
               <strong>Tim Pemeliharaan Lapangan (PIC)</strong>
               <div class="sig-space"></div>
-              <span>(Tim Pelaksana Lapangan)</span>
+              <span>(Anton, Adul, Budi, Ali)</span>
             </div>
             <div class="sig-box">
               <p>Diperiksa &amp; Diverifikasi Oleh,</p>
@@ -504,11 +560,11 @@
             </div>
             <div class="card-body">
               <p class="text-muted mb-15">
-                Gunakan opsi di bawah untuk memulihkan 15 item data studi kasus persis seperti pada tabel BAB I laporan, atau mengubah seluruh status item menjadi <strong>Verified / Closed (100% Tuntas)</strong> sesuai Tabel 4.3 evaluasi akhir.
+                Gunakan opsi di bawah untuk memulihkan 15 item data &amp; dokumentasi foto asli persis seperti pada Tabel 1.1 laporan, atau mengubah seluruh status item menjadi <strong>Verified / Closed (100% Tuntas)</strong> sesuai Tabel 4.3 evaluasi akhir.
               </p>
               <div class="stack-buttons">
                 <button class="btn btn-primary btn-block" onclick="resetToReportData()">
-                  <i class="fa-solid fa-rotate"></i> Reset &amp; Muat 15 Item Sesuai Tabel Laporan (BAB I)
+                  <i class="fa-solid fa-rotate"></i> Reset &amp; Muat 15 Item + Foto Asli Laporan (Tabel 1.1)
                 </button>
                 <button class="btn btn-success btn-block" onclick="markAllVerified()">
                   <i class="fa-solid fa-check-double"></i> Set Semua 15 Item = Verified / Closed (Hasil Akhir BAB IV)
@@ -541,7 +597,11 @@
             </div>
             <div class="form-group">
               <label for="item-category">Judul Catatan / Kategori Kerusakan</label>
-              <input type="text" id="item-category" placeholder="Ketik judul catatan / kategori kerusakan..." required />
+              <select id="item-category" required>
+                <option value="Konekting Kabel Rusak">Konekting Kabel Rusak</option>
+                <option value="Kabel BC Belum Di Couple Ke Trafo">Kabel BC Belum Di Couple Ke Trafo</option>
+                <option value="Lampu Mati">Lampu Mati</option>
+              </select>
             </div>
           </div>
 
@@ -557,7 +617,12 @@
             </div>
             <div class="form-group">
               <label for="item-pic">Penanggung Jawab (PIC)</label>
-              <input type="text" id="item-pic" placeholder="Ketik nama penanggung jawab (PIC)..." required />
+              <select id="item-pic" required>
+                <option value="Anton">Anton</option>
+                <option value="Adul">Adul</option>
+                <option value="Budi">Budi</option>
+                <option value="Ali">Ali</option>
+              </select>
             </div>
             <div class="form-group">
               <label for="item-priority">Tingkat Prioritas</label>
@@ -587,7 +652,7 @@
           <div class="form-grid-2">
             <div class="form-group">
               <label for="item-status">Status Siklus Pekerjaan (5 Tahap)</label>
-              <select id="item-status" required>
+              <select id="item-status" required onchange="toggleRemarksField()">
                 <option value="Open">Open (Belum Dikerjakan)</option>
                 <option value="In Progress">In Progress (Sedang Dikerjakan)</option>
                 <option value="Pending">Pending (Tertunda - Wajib Alasan)</option>
@@ -596,7 +661,7 @@
               </select>
             </div>
             <div class="form-group" id="remarks-group">
-              <label for="item-remarks">Catatan Lapangan / Alasan Pending</label>
+              <label for="item-remarks" id="remarks-label">Catatan Lapangan / Alasan Pending</label>
               <input type="text" id="item-remarks" placeholder="Catatan progres atau kendala material..." />
             </div>
           </div>
