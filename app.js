@@ -564,6 +564,29 @@ function renderAll() {
   renderEarlyWarningTable(visibleItems);
   renderVisualReport(allItems);
   renderUsersTable();
+  syncDynamicFilterOptions(visibleItems);
+}
+
+function syncDynamicFilterOptions(items) {
+  const catSel = document.getElementById('filter-category');
+  const picSel = document.getElementById('filter-pic');
+  if (catSel) {
+    const currentCat = catSel.value;
+    const uniqueCats = [...new Set(items.map(i => i.category).filter(Boolean))];
+    catSel.innerHTML = '<option value="">Semua Kategori</option>' +
+      uniqueCats.map(c => {
+        const count = items.filter(i => i.category === c).length;
+        return `<option value="${c.replace(/"/g, '&quot;')}">${c} (${count})</option>`;
+      }).join('');
+    catSel.value = uniqueCats.includes(currentCat) ? currentCat : '';
+  }
+  if (picSel) {
+    const currentPic = picSel.value;
+    const uniquePics = [...new Set(items.map(i => i.pic).filter(Boolean))];
+    picSel.innerHTML = '<option value="">Semua PIC</option>' +
+      uniquePics.map(p => `<option value="${p.replace(/"/g, '&quot;')}">${p}</option>`).join('');
+    picSel.value = uniquePics.includes(currentPic) ? currentPic : '';
+  }
 }
 
 // ==================== DASHBOARD INTERACTIVE CHARTS ====================
@@ -575,16 +598,14 @@ function destroyChartIfExists(key) {
 }
 
 function renderDashboardCharts(visibleItems, allItems) {
-  const categories = [
+  const baseCategories = [
     'Konekting Kabel Rusak',
     'Kabel BC Belum Di Couple Ke Trafo',
     'Lampu Mati'
   ];
-  const catShortLabels = [
-    'Konekting Kabel Rusak',
-    'Kabel BC Couple Trafo',
-    'Lampu Mati'
-  ];
+  const extraCategories = [...new Set(visibleItems.map(i => i.category).filter(c => c && !baseCategories.includes(c)))];
+  const categories = [...baseCategories, ...extraCategories];
+  const catShortLabels = categories.map(c => c === 'Kabel BC Belum Di Couple Ke Trafo' ? 'Kabel BC Couple Trafo' : c);
 
   const catVerified = categories.map(c => visibleItems.filter(i => i.category === c && i.status === 'Verified / Closed').length);
   const catCompleted = categories.map(c => visibleItems.filter(i => i.category === c && i.status === 'Completed').length);
@@ -594,7 +615,8 @@ function renderDashboardCharts(visibleItems, allItems) {
   const statusCounts = statuses.map(st => visibleItems.filter(i => i.status === st).length);
   const statusColors = ['#64748b', '#2563eb', '#d97706', '#ea580c', '#15803d'];
 
-  const pics = ['Anton', 'Adul', 'Budi', 'Ali'];
+  const basePics = ['Anton', 'Adul', 'Budi', 'Ali'];
+  const pics = [...basePics, ...new Set(allItems.map(i => i.pic).filter(p => p && !basePics.includes(p)))];
   const picVerified = pics.map(p => allItems.filter(i => i.pic === p && i.status === 'Verified / Closed').length);
   const picUnverified = pics.map(p => allItems.filter(i => i.pic === p && i.status !== 'Verified / Closed').length);
 
@@ -902,11 +924,13 @@ function renderStatusPills(items) {
 }
 
 function renderCategoryProgress(items) {
-  const categories = [
+  const baseCategories = [
     'Konekting Kabel Rusak',
     'Kabel BC Belum Di Couple Ke Trafo',
     'Lampu Mati'
   ];
+  const extraCategories = [...new Set(items.map(i => i.category).filter(c => c && !baseCategories.includes(c)))];
+  const categories = [...baseCategories, ...extraCategories];
   const container = document.getElementById('category-progress-container');
   container.innerHTML = categories.map((cat, idx) => {
     const subset = items.filter(i => i.category === cat);
@@ -928,7 +952,8 @@ function renderCategoryProgress(items) {
 }
 
 function renderPicProgress(items) {
-  const pics = ['Anton', 'Adul', 'Budi', 'Ali'];
+  const basePics = ['Anton', 'Adul', 'Budi', 'Ali'];
+  const pics = [...basePics, ...new Set(items.map(i => i.pic).filter(p => p && !basePics.includes(p)))];
   const container = document.getElementById('pic-progress-container');
   container.innerHTML = pics.map(pic => {
     const subset = items.filter(i => i.pic === pic);
@@ -1066,7 +1091,8 @@ function renderVisualReport(items) {
     <div class="rep-stat"><span>Status Kontrak Pemeliharaan</span><strong>5 Bulan (Terkendali)</strong></div>
   `;
 
-  const cats = ['Konekting Kabel Rusak', 'Kabel BC Belum Di Couple Ke Trafo', 'Lampu Mati'];
+  const baseCats = ['Konekting Kabel Rusak', 'Kabel BC Belum Di Couple Ke Trafo', 'Lampu Mati'];
+  const cats = [...baseCats, ...new Set(items.map(i => i.category).filter(c => c && !baseCats.includes(c)))];
   const catHtml = cats.map(c => {
     const sub = items.filter(i => i.category === c);
     const v = sub.filter(i => i.status === 'Verified / Closed').length;
@@ -1079,7 +1105,8 @@ function renderVisualReport(items) {
     `;
   }).join('');
 
-  const pics = ['Anton', 'Adul', 'Budi', 'Ali'];
+  const baseRepPics = ['Anton', 'Adul', 'Budi', 'Ali'];
+  const pics = [...baseRepPics, ...new Set(items.map(i => i.pic).filter(p => p && !baseRepPics.includes(p)))];
   const picHtml = pics.map(name => {
     const sub = items.filter(i => i.pic === name);
     const v = sub.filter(i => i.status === 'Verified / Closed').length;
@@ -1166,10 +1193,10 @@ function openPunchModal(itemId = null) {
     document.getElementById('punch-modal-title').textContent = 'Tambah Temuan Punch List Baru';
     document.getElementById('item-id').value = '';
     document.getElementById('item-ticket').value = `PL-${String(nextNo).padStart(3, '0')}`;
-    document.getElementById('item-category').value = 'Konekting Kabel Rusak';
+    document.getElementById('item-category').value = '';
     document.getElementById('item-description').value = '';
     document.getElementById('item-location').value = '';
-    document.getElementById('item-pic').value = 'Anton';
+    document.getElementById('item-pic').value = '';
     document.getElementById('item-priority').value = 'High';
     document.getElementById('item-found-date').value = '2026-11-21';
     document.getElementById('item-due-date').value = '2026-11-28';
@@ -1251,10 +1278,10 @@ function handlePunchSave(e) {
   const existingId = document.getElementById('item-id').value;
   const payload = {
     ticket: document.getElementById('item-ticket').value.trim(),
-    category: document.getElementById('item-category').value,
+    category: document.getElementById('item-category').value.trim(),
     description: document.getElementById('item-description').value.trim(),
     location: document.getElementById('item-location').value.trim(),
-    pic: document.getElementById('item-pic').value,
+    pic: document.getElementById('item-pic').value.trim(),
     priority: document.getElementById('item-priority').value,
     foundDate: document.getElementById('item-found-date').value,
     dueDate: document.getElementById('item-due-date').value,
@@ -1482,15 +1509,6 @@ async function pullFromFirebase(silent = false) {
       document.getElementById('firebase-feedback').innerHTML = `<div class="alert-error">Gagal menarik data Firebase: ${err.message}</div>`;
     }
   }
-}
-
-function resetToReportData() {
-  if (!confirm('Muat ulang seluruh 15 data item, foto asli Tabel 1.1 & akun PIC persis sesuai Laporan Capstone Design Kelompok 4?')) return;
-  state.items = getReportDataset();
-  state.users = getDefaultUsers();
-  saveLocalData();
-  renderAll();
-  alert('Berhasil! 15 data punch list & 21 dokumentasi foto asli telah diperbarui sesuai Tabel 1.1 Laporan Capstone Design Kelompok 4.');
 }
 
 function markAllVerified() {
